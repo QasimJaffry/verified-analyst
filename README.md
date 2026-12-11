@@ -202,6 +202,7 @@ skills/           verified-numbers agent skill (uses `va check`)
 
 - Verified-by-query is not verified-correct: a real cell quoted for the wrong metric passes the checker and is caught only by the oracle eval.
 - Small integers can be grounded by coincidence because rounding tolerance is real.
+- Numbers written as words ("twelve", "a dozen") and ordinals ("3rd") are not checked. Reading them would also catch ordinary phrases like "one of the", so the agent prompt, the MCP instructions and the skill all ask for digits instead.
 - In MCP mode the checker only helps if the assistant calls it; the server's instructions ask it to, but clients decide.
 - One schema and 26 tasks: the leaderboard is a pilot. More schemas and tasks are the next step.
 - Provider code is tested at the wire-format level, not against live APIs in CI.

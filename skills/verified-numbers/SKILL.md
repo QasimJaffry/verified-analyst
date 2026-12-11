@@ -62,6 +62,7 @@ It needs Python 3.10 or newer. Every `.csv` file in the data folder becomes a ta
 - If the question is too vague to compute (for example "how are we doing?"), ask what to measure.
 - Rounding is allowed to the digits you show: a result of `4.4567` grounds "4.5" and "4.46", and `0.408` grounds "40.8%". It does not ground "4.47".
 - Dates and clock times are not treated as numeric claims.
+- Write numbers in digits. "Twelve" or "a dozen" is not checked, so it can hide an invented figure.
 
 ## Limits
 

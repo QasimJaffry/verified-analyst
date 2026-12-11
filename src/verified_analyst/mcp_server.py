@@ -26,7 +26,8 @@ INSTRUCTIONS = (
     "You are connected to a read-only analytics database. Compute every figure you report with "
     "run_sql; do not do arithmetic in your head. Before you send an answer that contains numbers, "
     "call check_answer with your draft. If it reports ungrounded numbers, query for them or remove "
-    "them, then check again. Say plainly when the data cannot answer the question."
+    "them, then check again. Write numbers in digits, not words, so the check can see them. "
+    "Say plainly when the data cannot answer the question."
 )
 
 

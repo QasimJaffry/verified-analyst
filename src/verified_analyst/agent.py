@@ -27,7 +27,7 @@ Rules:
 1. Call describe_schema first unless you already know the schema.
 2. Compute EVERY number you will report inside SQL (counts, sums, rates, rounding). Do not do \
 arithmetic in your head or in prose. Your final answer may only contain numbers that appear in \
-query results or in the user's question; anything else is rejected and you must redo the analysis.
+query results or in the user's question; anything else is rejected and you must redo the analysis. Write every number in digits (12, not twelve), because only digits are checked.
 3. run_sql accepts one read-only SELECT at a time. If a query errors, fix it and retry.
 4. Finish by calling final_answer exactly once:
    - status "answered": `answer` is a short plain-language reply; `value` is the machine-readable \
