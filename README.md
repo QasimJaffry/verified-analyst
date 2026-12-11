@@ -2,13 +2,13 @@
 
 <a href="https://github.com/QasimJaffry/verified-analyst/actions/workflows/ci.yml"><img src="https://github.com/QasimJaffry/verified-analyst/actions/workflows/ci.yml/badge.svg" alt="CI status"></a> <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license">
 
-Ask Claude, Cursor or any AI assistant about a spreadsheet and you usually get a confident answer with figures in it. Some of those figures were never calculated: the model pattern-matched them. `verified-analyst` closes that gap with a **deterministic checker**: every number in an answer must trace back to a value a real SQL query returned, or the answer is sent back for re-analysis.
+"4,812 users on iOS, up 12% this month." An AI assistant will happily say that about your data without ever running a query. The number just sounds right.
 
-> **A scenario.** You ask an assistant, "How many users do we have on iOS?" and it replies "4,812, up 12% this month." It never ran a calculation. You repeat the figure in a meeting and it is wrong. With `verified-analyst` the assistant must compute each figure with SQL, then pass its draft through `va check`. A number that no query returned makes the check fail, and the assistant has to fix the answer.
->
-> **Prior art.** Number-grounding checks and text-to-SQL verifiers already exist as research and as libraries. This is a small, tested, installable version with an oracle-scored eval, not the first of its kind.
+`verified-analyst` makes the assistant earn its numbers. It has to compute every figure in SQL, and before the answer goes out, a checker compares each number in the text against what the queries actually returned. If a number didn't come from a query, the answer goes back to be fixed. The checker is plain code, not another model grading the first one.
 
-It ships four ways:
+Checking numbers against query results isn't a new idea, and there's research and other tools doing versions of it (see the bottom of this page). This is a small, tested version you can install, with an eval that scores against known correct answers.
+
+You can use it four ways:
 
 | | what it is | for |
 |---|---|---|
@@ -130,7 +130,7 @@ va eval --provider openrouter --model <model-id> --runs 5 --out results/my-model
 
 `chart.json` is a Vega-Lite spec built only from rows the last query returned: the model picks the chart type and columns, never the data points.
 
-## What is different from the many "chat with your CSV" tools
+## How it's different from "chat with your CSV" tools
 
 1. **A numeric-claim verifier on the final prose** ([`verify.py`](src/verified_analyst/verify.py)). Not an LLM judge: rounding-, percent- and suffix-aware matching of each number against returned cells. Arithmetic in prose is rejected on purpose, so the figure must be `SELECT`ed.
 2. **Oracle scoring, no LLM judge** ([`scoring.py`](src/verified_analyst/evals/scoring.py)). Expected answers come from executing each task's gold SQL. A run passes only if the value is correct **and** the prose is grounded.
@@ -165,7 +165,7 @@ Related open-source work: several DuckDB/SQL MCP servers give assistants query a
 | `3000 users in total` | rows `1616`, `1384` | **rejected**: 3000 was never returned, so `SELECT` the sum |
 | `signed up on 2025-03-14` | n/a | dates and clock times are not claims |
 
-Limit worth stating plainly: the verifier proves the numbers **came from a query**, not that the query **answered the question**. A real cell quoted for the wrong metric passes the verifier and is caught only by the oracle eval. See [DESIGN.md](DESIGN.md).
+One thing to be clear about: the verifier proves the numbers **came from a query**, not that the query **answered the question**. A real cell quoted for the wrong metric passes the verifier and is caught only by the oracle eval. See [DESIGN.md](DESIGN.md).
 
 ## SQL safety (does not rely on the model behaving)
 
