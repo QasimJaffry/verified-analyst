@@ -51,6 +51,11 @@ class QueryResult:
 _READ_KEYWORDS = {"select", "with", "from", "values", "table", "describe", "show", "summarize", "("}
 
 
+def quote_ident(name: str) -> str:
+    """Quote a table or column name for SQL. File names and CSV headers are untrusted input."""
+    return '"' + name.replace('"', '""') + '"'
+
+
 def _leading_keyword(sql: str) -> str:
     """First token of the SQL after whitespace and comments, lower-cased ('(' for a parenthesised query)."""
     i, n = 0, len(sql)
@@ -88,7 +93,7 @@ class Database:
             raise FileNotFoundError(f"no .csv files in {self.data_dir} (run `va data` first)")
         self.con = duckdb.connect(":memory:")
         for p in csvs:
-            self.con.execute(f'CREATE TABLE "{p.stem}" AS SELECT * FROM read_csv_auto(?)', [str(p)])
+            self.con.execute(f"CREATE TABLE {quote_ident(p.stem)} AS SELECT * FROM read_csv_auto(?)", [str(p)])
             self.tables.append(p.stem)
         self.con.execute("SET enable_external_access=false")
         self.con.execute("SET lock_configuration=true")
@@ -138,18 +143,20 @@ class Database:
     def describe(self, sample_rows: int = 3, enum_limit: int = 8) -> str:
         out: list[str] = []
         for t in self.tables:
-            n = self.con.execute(f'SELECT COUNT(*) FROM "{t}"').fetchone()[0]
+            qt = quote_ident(t)
+            n = self.con.execute(f"SELECT COUNT(*) FROM {qt}").fetchone()[0]
             out.append(f"TABLE {t} ({n} rows)")
-            cols = self.con.execute(f'DESCRIBE "{t}"').fetchall()
+            cols = self.con.execute(f"DESCRIBE {qt}").fetchall()
             for name, ctype, *_ in cols:
                 note = ""
                 if ctype in ("VARCHAR", "BOOLEAN"):
+                    qc = quote_ident(name)
                     vals = [r[0] for r in self.con.execute(
-                        f'SELECT DISTINCT "{name}" FROM "{t}" WHERE "{name}" IS NOT NULL '
+                        f"SELECT DISTINCT {qc} FROM {qt} WHERE {qc} IS NOT NULL "
                         f"ORDER BY 1 LIMIT {enum_limit + 1}").fetchall()]
                     if len(vals) <= enum_limit:
                         note = f"  values: {vals}"
                 out.append(f"  - {name} {ctype}{note}")
-            sample = self.con.execute(f'SELECT * FROM "{t}" LIMIT {sample_rows}').fetchall()
+            sample = self.con.execute(f"SELECT * FROM {qt} LIMIT {sample_rows}").fetchall()
             out.append(f"  sample: {sample}")
         return "\n".join(out)

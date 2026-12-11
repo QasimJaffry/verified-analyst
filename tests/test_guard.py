@@ -92,3 +92,27 @@ def test_pragma_rejected_even_if_the_parser_calls_it_a_select(sql):
     from verified_analyst.db import Database
     with pytest.raises((SQLRejected, SQLError)):
         Database.validate_select(sql)
+
+
+def test_csv_file_and_column_names_are_quoted(tmp_path):
+    """File names and CSV headers are untrusted: a quote in either must not break or inject SQL."""
+    from verified_analyst.db import Database
+
+    (tmp_path / 'we"ird.csv').write_text("x\n5\n")
+    (tmp_path / "people.csv").write_text('na"me,v\nab,1\n')
+    db = Database(tmp_path)
+    assert sorted(db.tables) == ["people", 'we"ird']
+    assert db.run_select('SELECT x FROM "we""ird"').rows == [(5,)]
+    schema = db.describe()
+    assert 'na"me VARCHAR' in schema and "values: ['ab']" in schema
+
+
+def test_file_name_cannot_inject_sql(tmp_path):
+    from verified_analyst.db import Database
+
+    evil = 'a" AS SELECT 1; CREATE TABLE pwned AS SELECT 1; CREATE TABLE "b'
+    (tmp_path / f"{evil}.csv").write_text("x\n1\n")
+    db = Database(tmp_path)
+    names = [r[0] for r in db.con.execute("SHOW TABLES").fetchall()]
+    assert "pwned" not in names
+    assert names == [evil]
