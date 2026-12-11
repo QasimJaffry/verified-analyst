@@ -8,6 +8,8 @@ Matching respects how humans round and format:
   * rounding: "12.35" matches a cell of 12.3456 (tolerance is half a unit of the digits shown)
   * percentages: "12.5%" matches a cell of 12.5 or 0.125
   * suffixes: "1.2k" / "3 million" match cells near 1200 / 3,000,000
+  * "12 percent" is read the same as "12%"
+  * multipliers: "3x" is a claim like any other number, so an invented "grew 3x" is caught
   * formatting: "$1,234.50", "1 234" is NOT supported on purpose (ambiguous)
 
 Deliberately NOT supported: arithmetic in prose (sums, ratios, differences). If the answer
@@ -28,7 +30,7 @@ _NUM = re.compile(
         (?P<sign>[-−])?
         (?P<cur>[$€£])?\s?
         (?P<num>\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?|\.\d+)
-        (?:\s?(?P<suffix>%|[kKmMbB]\b|thousand\b|million\b|billion\b))?
+        (?:\s?(?P<suffix>%|\s?per\s?cent\b|[kKmMbB]\b|thousand\b|million\b|billion\b|[xX×](?!\w)))?
         (?!\w)""",
     re.VERBOSE,
 )
@@ -51,7 +53,9 @@ def extract_claims(text: str) -> list[Claim]:
     for m in _NUM.finditer(cleaned):
         digits = m.group("num").replace(",", "")
         decimals = len(digits.split(".")[1]) if "." in digits else 0
-        suffix = (m.group("suffix") or "").lower()
+        suffix = (m.group("suffix") or "").lower().strip()
+        if suffix.replace(" ", "") == "percent":
+            suffix = "%"
         mult = _MULT.get(suffix, 1.0)
         value = float(digits) * mult
         if m.group("sign"):

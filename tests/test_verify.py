@@ -78,3 +78,30 @@ def test_string_cells_contribute_their_digits():
     p = GroundingPool("")
     p.add_result(["month"], [("Q3 2025",)])
     assert verify_answer("Peak in 2025.", p).ok
+
+
+def test_multiplier_claims_must_be_grounded():
+    """An invented "grew 3x" used to pass because "3x" was not read as a number."""
+    from verified_analyst.verify import GroundingPool, verify_answer
+
+    pool = GroundingPool()
+    pool.add_result(["ratio"], [(2.0,)])
+    assert verify_answer("Revenue grew 2x.", pool).ok
+    assert verify_answer("Revenue grew 2.0× this year.", pool).ok
+    assert verify_answer("Signups are up 10X.", pool).ungrounded == ["10X"]
+
+
+def test_percent_written_as_a_word():
+    from verified_analyst.verify import GroundingPool, verify_answer
+
+    pool = GroundingPool()
+    pool.add_result(["churn"], [(0.12,)])
+    assert verify_answer("Churn was 12 percent.", pool).ok
+    assert verify_answer("Churn was 12 per cent.", pool).ok
+    assert not verify_answer("Churn was 15 percent.", pool).ok
+
+
+def test_dimensions_are_not_read_as_multipliers():
+    from verified_analyst.verify import extract_claims
+
+    assert extract_claims("a box of 4x6 prints") == []
